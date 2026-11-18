@@ -15,6 +15,7 @@
 - **The Vault** – your all-time favorites, with a ranked top 3 per category, an all-time #1 and a full grid per shelf.
 - **Collections** – movie series and universes in the right order (filled in from Wikidata), plus directors, studios and your own collections.
 - **Pick for me** – can't decide? Choose *Headliner night* or *Time to unwind* and Cueloft picks one movie from your watchlist.
+- **Coming soon & rewatches** – track upcoming releases with countdowns and calendar reminders, and log rewatches and replays.
 - **Posters** – one-tap suggestions from Wikipedia, or add your own from Photos; they're resized on the device before saving.
 - **Backfill** – add titles you finished years ago, with a date or "don't remember", one at a time or as a list.
 - **Light & dark mode**, installable to the iPhone Home Screen, works offline.
