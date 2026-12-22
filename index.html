@@ -509,6 +509,18 @@ html, body { touch-action: manipulation; }
 .cdel { position: absolute; top: -8px; left: -8px; z-index: 5; width: 30px; height: 30px; border-radius: 15px; border: 2px solid var(--bg); background: #ff453a; color: #fff; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .coll-tools { display: flex; justify-content: space-between; align-items: center; padding: 6px 24px 0; }
 .coll-tools .subtitle { margin: 0; }
+
+/* ===== v1.4 ===== */
+.keys .keybtn { border: none; background: none; padding: 6px 4px; margin: -6px 0; font-size: inherit; color: inherit; display: inline-flex; align-items: center; gap: 4px; }
+.keys .keybtn.dim { opacity: 0.4; }
+.keys .keybtn[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.dsum { display: flex; flex-direction: column; gap: 4px; }
+.sumtext { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text2); text-align: justify; text-align-last: left; -webkit-hyphens: auto; hyphens: auto; }
+.sumtext.clamp2, .sumtext.clamp3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.sumtext.clamp2 { -webkit-line-clamp: 2; }
+.sumtext.clamp3 { -webkit-line-clamp: 3; }
+.sumfoot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text2); }
+.sumfoot button { border: none; background: none; padding: 4px 0; color: var(--brand); font-size: 13px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -545,7 +557,7 @@ html, body { touch-action: manipulation; }
   var STATUS = ["want", "progress", "done"];
   var MIXED = ["Queue", "In Progress", "Done"];
   var MAX_BYTES = 10 * 1024 * 1024;
-  var APP_VERSION = "1.3";
+  var APP_VERSION = "1.4";
   var PAL = [["#0d2638", "#9fd3f0"], ["#1f3a2a", "#e9e1cf"], ["#2e2516", "#d9b465"], ["#3d0c10", "#e2402f"], ["#3a1d0c", "#ff8a3d"], ["#4a1430", "#ffb3d1"], ["#1a2a4a", "#9fb8ff"], ["#2a1f3d", "#c9b8ff"], ["#8a4a1c", "#f2c27a"], ["#0b1530", "#d9e6ff"], ["#123b3b", "#7fe0c8"], ["#3b1f12", "#f0a37a"]];
   var I = {
     dice: '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>',
@@ -918,7 +930,7 @@ html, body { touch-action: manipulation; }
   var CHEV = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
   function heatmap() {
     var open = lsGet("cueloft.actOpen", true);
-    var head = '<button class="card-head toggle" data-action="toggle-activity" aria-expanded="' + open + '"><h2>Activity</h2><span class="chev">' + (open ? "Last 6 months" : "Show") + CHEV + "</span></button>";
+    var head = '<button class="card-head toggle" data-action="toggle-activity" aria-expanded="' + open + '"><h2>Activity</h2><span class="chev">' + (open ? ((state.heatType || "all") === "all" ? "Last 6 months" : TYPES[state.heatType].plural + " only") : "Show") + CHEV + "</span></button>";
     if (!open) return '<section class="card" aria-label="Activity">' + head + "</section>";
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var end = new Date(today); end.setDate(end.getDate() + (6 - today.getDay()));
@@ -939,8 +951,17 @@ html, body { touch-action: manipulation; }
         var n = list.length, bg = "", label = fmtDay(key) + ": " + (n ? n + " logged" : "nothing logged");
         if (n) {
           var cnt = { movie: 0, show: 0, game: 0 }; list.forEach(function (x) { if (cnt[x.ty] != null) cnt[x.ty]++; });
-          var top = TYPE_KEYS.slice().sort(function (a, b) { return cnt[b] - cnt[a]; })[0];
-          bg = ' style="background:var(--' + top + ");opacity:" + ops[Math.min(4, n)] + '"';
+          var ht = state.heatType || "all";
+          if (ht !== "all") {
+            if (cnt[ht]) bg = ' style="background:var(--' + ht + ");opacity:" + ops[Math.min(4, cnt[ht])] + '"';
+          } else {
+            var present = TYPE_KEYS.filter(function (k) { return cnt[k] > 0; });
+            var fill = present.length === 1 ? "var(--" + present[0] + ")"
+              : present.length === 2 ? "linear-gradient(135deg, var(--" + present[0] + ") 50%, var(--" + present[1] + ") 50%)"
+              : "linear-gradient(135deg, var(--" + present[0] + ") 33.3%, var(--" + present[1] + ") 33.3% 66.6%, var(--" + present[2] + ") 66.6%)";
+            bg = ' style="background:' + fill + ";opacity:" + ops[Math.min(4, n)] + '"';
+          }
+          label = fmtDay(key) + ": " + TYPE_KEYS.filter(function (k) { return cnt[k]; }).map(function (k) { return cnt[k] + " " + TYPES[k].long.toLowerCase() + (cnt[k] > 1 ? "s" : ""); }).join(", ");
         }
         cells += '<button class="cell" data-action="day" data-day="' + key + '" aria-label="' + esc(label) + '" aria-pressed="' + (state.selectedDay === key) + '"' + bg + "></button>";
       }
@@ -953,7 +974,10 @@ html, body { touch-action: manipulation; }
     }
     return '<section class="card" aria-label="Activity">' + head +
       '<div class="heat-scroll"><div class="months" aria-hidden="true">' + months + '</div><div class="heat">' + cells + "</div></div>" +
-      '<div class="legend"><span>Tap a day to see what you logged</span><span class="keys"><span>' + typeDot("movie") + "Movie</span><span>" + typeDot("show") + "Show</span><span>" + typeDot("game") + "Game</span></span></div>" + panel + "</section>";
+      '<div class="legend"><span>Tap a day to see what you logged</span><span class="keys">' + TYPE_KEYS.map(function (k) {
+        var htk = state.heatType || "all";
+        return '<button class="keybtn' + (htk !== "all" && htk !== k ? " dim" : "") + '" data-action="heat-type" data-v="' + k + '" aria-pressed="' + (htk === k) + '">' + typeDot(k) + TYPES[k].long + "</button>";
+      }).join("") + "</span></div>" + panel + "</section>";
   }
 
   var SORTS = { added: "Recently added", az: "A–Z", rating: "Rating", finished: "Recently finished" };
@@ -1084,7 +1108,7 @@ html, body { touch-action: manipulation; }
       '<div class="detail-art">' + (t.poster && posterSrc(t.poster) ? '<img class="detail-bg" src="' + posterSrc(t.poster) + '" alt="">' : '<div class="detail-bg" style="background:' + PAL[hash((t.title || "") + (t.id || "")) % PAL.length][0] + '"></div>') +
       '<div class="fade"></div><div class="case"><div class="case-inner"><div class="case-plate">' + esc(statusLabel(t.type, t.status)) + '</div><div class="detail-poster">' + art(t) + '</div></div><span class="case-lock" aria-hidden="true"></span></div></div></div>' +
       '<div class="detail-body"><div class="group" style="gap:6px"><div class="eyebrow" style="color:var(--text2)">' + typeDot(t.type) + esc(T.long.toUpperCase() + (t.year ? " · " + t.year : "")) + "</div>" +
-      '<label class="sr" for="d-title">Title</label><textarea id="d-title" class="title-input" rows="1" data-input="d-title" data-id="' + t.id + '">' + esc(t.title) + '</textarea></div>' +
+      '<label class="sr" for="d-title">Title</label><textarea id="d-title" class="title-input" rows="1" data-input="d-title" data-id="' + t.id + '">' + esc(t.title) + '</textarea></div>' + summaryHTML(t) +
       seg("d-status", t.id, t.status, T.st, STATUS) +
       (t.type === "movie" && t.status === "want" ? '<div class="rows-card"><div class="rc-row"><span id="vibe-l">★ Headliner <span class="hint">· off = Unwind</span></span><button class="switch" role="switch" aria-labelledby="vibe-l" aria-checked="' + (t.vibe === "headliner") + '" data-action="d-vibe" data-id="' + t.id + '"></button></div></div>' : "");
     if (t.status === "done") {
@@ -1295,9 +1319,11 @@ html, body { touch-action: manipulation; }
       case "lib-type": state.libType = v; if (v !== "movie") state.libVibe = "all"; render(); break;
       case "lib-status": state.libStatus = v; state.libVibe = "all"; render(); break;
       case "lib-vibe": state.libVibe = v; if (v !== "all") state.libStatus = "all"; render(); break;
+      case "heat-type": state.heatType = (state.heatType === v ? "all" : v); render(); break;
       case "mtab": state.mtab = v; lsSet("cueloft.mtab", v); render(); break;
       case "day": state.selectedDay = state.selectedDay === el.dataset.day ? null : el.dataset.day; render(); break;
-      case "open": state.backTo = (state.overlay === "shelf" || state.overlay === "coll") ? state.overlay : null; state.detailId = id; openOverlay("detail"); break;
+      case "open": state.backTo = (state.overlay === "shelf" || state.overlay === "coll") ? state.overlay : null; state.detailId = id; state.sumOpen = null; openOverlay("detail"); ensureSummary(find(id)); break;
+      case "sum-more": state.sumOpen = state.sumOpen === id ? null : id; renderOverlay(true); break;
       case "open-add":
         state.add = { title: "", type: "movie", status: "want", season: 1, ep: 0, blob: null, preview: null, busy: false, when: "today", date: "", bulk: false, bulkText: "" };
         state.suggest = null; openOverlay("add"); break;
@@ -1321,7 +1347,7 @@ html, body { touch-action: manipulation; }
       case "next-season": if (t) { update(t.id, { season: (t.season || 1) + 1, ep: 0, total: 0 }); toast("Season " + ((t.season || 1) + 1) + " is up next"); } break;
       case "add-hour": if (t) { update(t.id, { hours: (t.hours || 0) + 1, status: "progress" }, "Played 1 hr"); toast("Logged an hour of " + t.title); } break;
       case "mark-done": if (t) { setStatus(t, "done"); toast("Marked " + t.title + " watched"); } break;
-      case "d-status": if (t) setStatus(t, v, true); break;
+      case "d-status": if (t) { setStatus(t, v, true); ensureSummary(find(t.id)); } break;
       case "d-when": if (t) {
         var today0 = todayKey();
         if (v === "today") { moveDone(t, t.doneOn || "", today0); state.askWhen = null; state.dateMode = null; update(t.id, { doneOn: today0 }); }
@@ -1428,10 +1454,12 @@ html, body { touch-action: manipulation; }
           state.backTo2 = state.backTo; state.backTo = "detail"; state.overlay = "creditprev"; renderOverlay(true);
           var shC = overlay.querySelector(".sheet"); if (shC) shC.classList.add("anim"); break;
         }
-        var ck2 = (el.dataset.kind === "universe" ? "u:" : "se:") + el.dataset.q;
-        unhide(ck2); state.backTo = null; state.collKey = ck2; state.collEdit = false; state.overlay = "coll"; renderOverlay(true); render(); break; }
+        state.credit = { kind: el.dataset.kind, q: el.dataset.q, name: el.dataset.name };
+        state.collKey = (el.dataset.kind === "universe" ? "u:" : "se:") + el.dataset.q;
+        state.backTo2 = state.backTo; state.backTo = "detail"; state.overlay = "creditprev"; renderOverlay(true);
+        var shS = overlay.querySelector(".sheet"); if (shS) shS.classList.add("anim"); break; }
       case "credit-add": case "credit-open": {
-        var cr0 = state.credit; if (!cr0) break; var key0 = (cr0.kind === "director" ? "d:" : "s:") + cr0.q;
+        var cr0 = state.credit; if (!cr0) break; var key0 = (cr0.kind === "director" ? "d:" : cr0.kind === "studio" ? "s:" : cr0.kind === "universe" ? "u:" : "se:") + cr0.q;
         if (a === "credit-add") { addManual({ key: key0, kind: cr0.kind, id: cr0.q, name: cr0.name }); toast("Added " + cr0.name + " to Collections"); }
         state.backTo = null; state.backTo2 = null; state.collKey = key0; state.collEdit = false; state.overlay = "coll"; renderOverlay(true); render(); break; }
       case "coll-showmissing": { var cm = findCollection(state.collKey); if (cm) { var full0 = seriesFull(cm) || [], dis0 = COL.dismiss[cm.key] || [];
@@ -1829,7 +1857,8 @@ html, body { touch-action: manipulation; }
     return map;
   }
   var autoCache = null, autoSig = "";
-  function autoCollections() {
+  function autoCollections() { return {}; }
+  function autoCollectionsOld() {
     var sig = state.titles.length + "|" + Object.keys(SERIES).length + "|" + movies().filter(function (t) { return t.cr; }).length + "|" + JSON.stringify(COL.adds).length + "|" + JSON.stringify(COL.removes).length;
     if (autoCache && sig === autoSig) return autoCache;
     var raw = rawAuto(), keep = {}, groups = {};
@@ -1933,13 +1962,13 @@ html, body { touch-action: manipulation; }
     return '<button class="ccard" data-action="open-coll" data-v="' + esc(c.key) + '"><span class="ccover' + cls + '">' + inner + "</span><b>" + esc(c.name) + "</b><small>" + esc(collProgress(c)) + "</small></button>";
   }
   function viewCollections() {
-    var h = '<div class="coll-tools"><p class="subtitle">Series fill in by themselves. Add directors and studios with +.</p>' + (allCollections().length ? '<button class="textbtn strong" data-action="colls-edit">' + (state.collsEdit ? "Done" : "Edit") + "</button>" : "") + "</div>";
+    var h = '<div class="coll-tools"><p class="subtitle">Only what you add lives here.</p>' + (allCollections().length ? '<button class="textbtn strong" data-action="colls-edit">' + (state.collsEdit ? "Done" : "Edit") + "</button>" : "") + "</div>";
     if (enrich.running) h += '<p class="note" id="enrich-status">' + enrichText() + "</p>";
-    if (!movies().length) return h + '<div class="empty"><h2>No movies yet</h2><p>Collections build themselves from the movies you add.</p></div>';
     var cols = allCollections();
-    [["Series & Universes", function (c) { return c.kind === "series" || c.kind === "universe"; }, ""],
-     ["Directors", function (c) { return c.kind === "director"; }, "Tap + to add a director. All their movies in your library gather here."],
-     ["Studios", function (c) { return c.kind === "studio"; }, "Tap + to add a studio, like Pixar or A24."],
+    if (!cols.length) return h + '<div class="empty"><h2>Your collections live here</h2><p>Open any movie and tap a director, studio or series under Credits, then choose Add as collection. Or tap + to make your own.</p></div>';
+    [["Series", function (c) { return c.kind === "series" || c.kind === "universe"; }, ""],
+     ["Directors", function (c) { return c.kind === "director"; }, ""],
+     ["Studios", function (c) { return c.kind === "studio"; }, ""],
      ["Your collections", function (c) { return c.kind === "custom"; }, ""]].forEach(function (g) {
       var list = cols.filter(g[1]).map(function (c) { return { c: c, n: members(c).length }; })
         .filter(function (x) { return x.n || COL.manual.some(function (m) { return m.key === x.c.key; }); })
@@ -2053,12 +2082,60 @@ html, body { touch-action: manipulation; }
     saveCol();
   }
   function creditPrevSheet() {
-    var cr = state.credit || {}, c = { kind: cr.kind, id: cr.q, key: (cr.kind === "director" ? "d:" : "s:") + cr.q, name: cr.name };
+    var cr = state.credit || {}, isSer = cr.kind === "series" || cr.kind === "universe";
+    var c = { kind: cr.kind, id: cr.q, key: (cr.kind === "director" ? "d:" : cr.kind === "studio" ? "s:" : cr.kind === "universe" ? "u:" : "se:") + cr.q, name: cr.name };
     var m = sortForCollection(members(c), c), exists = COL.manual.some(function (x) { return x.key === c.key; });
-    return '<div class="scrim" data-action="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cp-h"><div class="grabber"></div><div class="sheet-head"><button class="textbtn" data-action="close">Close</button><h2 id="cp-h">' + (cr.kind === "director" ? "Director" : "Studio") + '</h2><span style="width:52px"></span></div>' +
-      '<div class="group" style="gap:4px"><div class="pick-title" style="text-align:left">' + esc(cr.name) + '</div><span class="hint">' + m.length + (m.length === 1 ? " of your movies" : " of your movies") + "</span></div>" +
-      '<div class="prev-list">' + m.slice(0, 12).map(function (t) { return collRow(null, t, null); }).join("") + "</div>" +
+    var listHTML, countText;
+    if (isSer) {
+      var ms = seriesFull(c) ? mergedSeries(c) : null;
+      if (!ms && !seriesLoading[c.id]) fetchSeries(c);
+      if (ms) {
+        listHTML = ms.map(function (x, i) { return collRow(i + 1, x.t, x.f); }).join("");
+        var have = ms.filter(function (x) { return x.t; }).length, rel = ms.filter(function (x) { return !(x.f && x.f.up); }).length;
+        countText = have + " of " + rel + " in your library";
+      } else {
+        listHTML = m.map(function (t, i) { return collRow(i + 1, t, null); }).join("") + '<p class="hint" style="padding-top:10px">' + (seriesLoading[c.id] ? "Loading the full series from Wikipedia…" : "Couldn’t load the full series.") + "</p>";
+        countText = m.length + " of your movies";
+      }
+    } else {
+      listHTML = m.slice(0, 12).map(function (t) { return collRow(null, t, null); }).join("");
+      countText = m.length + " of your movies";
+    }
+    return '<div class="scrim" data-action="close"></div><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cp-h"><div class="grabber"></div><div class="sheet-head"><button class="textbtn" data-action="close">Close</button><h2 id="cp-h">' + (cr.kind === "director" ? "Director" : cr.kind === "studio" ? "Studio" : "Series") + '</h2><span style="width:52px"></span></div>' +
+      '<div class="group" style="gap:4px"><div class="pick-title" style="text-align:left">' + esc(cr.name) + '</div><span class="hint">' + esc(countText) + (isSer ? " · in release order" : "") + "</span></div>" +
+      '<div class="prev-list">' + listHTML + "</div>" +
       (exists ? '<button class="cta ghost" data-action="credit-open">Open collection</button>' : '<button class="cta" data-action="credit-add">' + I.plus + "Add as collection</button>") + "</section>";
+  }
+  function summaryHTML(t) {
+    if (t.status === "want" || !t.sum) return "";
+    var open = state.sumOpen === t.id, lines = t.status === "progress" ? 2 : 3;
+    return '<div class="dsum"><p class="sumtext' + (open ? "" : " clamp" + lines) + '" lang="en">' + esc(t.sum) + '</p><div class="sumfoot"><span>From Wikipedia</span><button data-action="sum-more" data-id="' + t.id + '">' + (open ? "Less" : "More") + "</button></div></div>";
+  }
+  var sumBusy = {};
+  function enwikiTitle(qid) {
+    return fetch("https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&origin=*&props=sitelinks&sitefilter=enwiki&ids=" + encodeURIComponent(qid))
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { var e = j.entities && j.entities[qid]; return e && e.sitelinks && e.sitelinks.enwiki ? e.sitelinks.enwiki.title : null; });
+  }
+  function ensureSummary(t) {
+    if (!t || t.status === "want" || t.sum || sumBusy[t.id] || navigator.onLine === false) return;
+    if (t.sumTry && Date.now() - t.sumTry < 3 * 86400000) return;
+    sumBusy[t.id] = 1;
+    var getPage = t.wp ? Promise.resolve(t.wp) : (t.wd ? Promise.resolve(t.wd) : resolveQid(t)).then(function (q) {
+      if (!q) return null; var cur = find(t.id); if (cur && !cur.wd) cur.wd = q; return enwikiTitle(q);
+    });
+    getPage.then(function (page) {
+      if (!page) return null;
+      return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(page.replace(/ /g, "_")))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { return j && j.type !== "disambiguation" && j.extract ? j.extract : null; });
+    }).catch(function () { return null; }).then(function (txt) {
+      delete sumBusy[t.id];
+      var cur = find(t.id); if (!cur) return;
+      if (txt) { cur.sum = txt; cur.sumTry = 0; } else cur.sumTry = Date.now();
+      persistTitles();
+      if (state.overlay === "detail" && state.detailId === cur.id) renderOverlay();
+    });
   }
   function saveICS(t) {
     var d = relDate(t); if (d.length !== 10) return;
@@ -2138,10 +2215,11 @@ html, body { touch-action: manipulation; }
       var chip = function (kind, x) { return '<button class="chip-credit" data-action="credit" data-kind="' + kind + '" data-q="' + esc(x[0]) + '" data-name="' + esc(x[1]) + '">' + esc(x[1]) + "</button>"; };
       if (crList(t, "d").length) rows += '<div class="credit-row"><span class="k">Directed by</span><div class="chips-credit">' + crList(t, "d").map(function (x) { return chip("director", x); }).join("") + "</div></div>";
       if (crList(t, "s").length) rows += '<div class="credit-row"><span class="k">Studios</span><div class="chips-credit">' + crList(t, "s").slice(0, 6).map(function (x) { return chip("studio", x); }).join("") + "</div></div>";
-      var ser = crList(t, "se").map(function (x) { return chip("series", x); }).concat(crList(t, "u").map(function (x) { return chip("universe", x); }));
+      var realSeries = function (x) { return !badSeriesName(x[1]) && !/(greatest|\bbest\b|\btop \d+|\blist of\b|\b\d+ (films|movies)\b|essential|\bafi\b|\bbfi\b|sight and sound|criterion|national film registry|1001 movies)/i.test(x[1]); };
+      var ser = crList(t, "se").filter(realSeries).map(function (x) { return chip("series", x); }).concat(crList(t, "u").filter(realSeries).map(function (x) { return chip("universe", x); }));
       if (ser.length) rows += '<div class="credit-row"><span class="k">Series &amp; universe</span><div class="chips-credit">' + ser.join("") + "</div></div>";
       if (!rows) rows = '<p class="hint">No credits listed on Wikipedia for this movie.</p>';
-      rows += '<p class="hint">Tap a name to open its collection.</p>';
+      rows += '<p class="hint">Tap a name to see their movies or the full series.</p>';
     } else {
       rows = '<p class="hint">' + (enrich.running ? "Looking up credits…" : "Credits haven’t been found yet.") + '</p><div class="small-btns"><button class="sbtn" data-action="d-lookup" data-id="' + t.id + '">Look up credits</button></div>';
     }
@@ -2262,12 +2340,12 @@ html, body { touch-action: manipulation; }
       var allOrd = films.length && films.every(function (f) { return f.o != null; });
       films.sort(function (a, b) { if (allOrd && a.o !== b.o) return a.o - b.o; return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; });
       SERIES[c.id] = { at: Date.now(), films: films.slice(0, 80) }; lsSet(LS_SER, SERIES); autoCache = null;
-    }).catch(function () {}).then(function () { seriesLoading[c.id] = false; if (state.overlay === "coll") renderOverlay(); if (state.view === "collections") scheduleRender(); });
+    }).catch(function () {}).then(function () { seriesLoading[c.id] = false; if (state.overlay === "coll" || state.overlay === "creditprev") renderOverlay(); if (state.view === "collections") scheduleRender(); });
   }
   function fetchMissingSeries() {
     autoCache = null;
     var month = 30 * 86400000, now = Date.now();
-    var raw = rawAuto(), todo = Object.keys(raw).map(function (k) { return raw[k]; }).concat(COL.manual.filter(function (c) { return c.kind === "series" || c.kind === "universe"; }))
+    var todo = COL.manual.filter(function (c) { return c.kind === "series" || c.kind === "universe"; })
       .filter(function (c) { return c.id && (!SERIES[c.id] || now - SERIES[c.id].at > month); });
     todo.reduce(function (p, c) { return p.then(function () { return fetchSeries(c); }).then(function () { return sleep(700); }); }, Promise.resolve());
   }

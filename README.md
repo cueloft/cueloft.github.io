@@ -13,7 +13,8 @@
 - **Search as you type** – start typing a title and pick the right movie, show or game; the type and year fill in for you.
 - **Library** – everything you've logged, with search, filters, sorting and an activity heatmap colored by type.
 - **The Vault** – your all-time favorites, with a ranked top 3 per category, an all-time #1 and a full grid per shelf.
-- **Collections** – movie series and universes in the right order (filled in from Wikidata), plus directors, studios and your own collections.
+- **Collections** – save the directors, studios and series you care about (series shown in release order, from Wikidata), or make your own.
+- **Summaries** – a short Wikipedia summary on titles you've started or finished (never on your watchlist, so no spoilers).
 - **Pick for me** – can't decide? Choose *Headliner night* or *Time to unwind* and Cueloft picks one movie from your watchlist.
 - **Coming soon & rewatches** – track upcoming releases with countdowns and calendar reminders, and log rewatches and replays.
 - **Posters** – one-tap suggestions from Wikipedia, or add your own from Photos; they're resized on the device before saving.
