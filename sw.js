@@ -2,12 +2,12 @@
 // Opens instantly from the copy saved on the device, then checks GitHub for
 // updates in the background (with a timeout), so a slow or blocked network
 // can never stop the app from opening. New versions show on the next open.
-const CACHE = "cueloft-v15";
+const CACHE = "cueloft-v16";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/apple-touch-icon.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 const TIMEOUT_MS = 8000;
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).catch(() => {}));
   self.skipWaiting();
 });
 
@@ -18,7 +18,7 @@ self.addEventListener("activate", (e) => {
 
 function fetchWithTimeout(req) {
   return Promise.race([
-    fetch(req),
+    fetch(req.url, { cache: "no-cache" }),
     new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS))
   ]);
 }
